@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoTechDZ | تسجيل الدخول وإنشاء حساب</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="brand">
+        <img src="images/Logo.jpg" alt="شعار EcoTechDZ" class="brand-logo-img" />
+        <span>EcoTech<span class="highlight">DZ</span></span>
+      </a>
+      <a href="index.html" class="btn btn-outline">
+        <i class="fa-solid fa-house"></i> الرئيسية
+      </a>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <div class="auth-box">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <img src="images/Logo.jpg" alt="EcoTechDZ" class="brand-logo-img" style="width: 58px; height: 58px; margin: 0 auto 8px;" />
+        <h2 style="font-size: 1.4rem; font-weight: 800;">مرحباً بكِ في EcoTechDZ</h2>
+        <p style="color: var(--slate-600); font-size: 0.9rem;">سجّلي الدخول أو أنشئي حساباً جديداً للوصول إلى لوحة العمليات</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" id="loginTab" class="tab-btn active">تسجيل الدخول</button>
+        <button type="button" id="registerTab" class="tab-btn">إنشاء حساب</button>
+      </div>
+
+      <div id="alertBox" class="alert"></div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input type="email" id="loginEmail" required placeholder="name@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">كلمة المرور</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <button type="submit" id="loginSubmit" class="btn btn-primary" style="width: 100%;">
+          <i class="fa-solid fa-right-to-bracket"></i> دخول
+        </button>
+      </form>
+
+      <form id="registerForm" style="display: none;">
+        <div class="form-group">
+          <label for="registerName">الاسم الكامل أو اسم المؤسسة</label>
+          <input type="text" id="registerName" required placeholder="مثال: دنيا طباني" />
+        </div>
+        <div class="form-group">
+          <label for="registerRole">نوع الحساب</label>
+          <select id="registerRole" required>
+            <option value="individual">فرد</option>
+            <option value="organization">مؤسسة</option>
+            <option value="municipality">بلدية</option>
+            <option value="recycling_center">مركز تدوير</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="registerWilaya">الولاية</label>
+          <input type="text" id="registerWilaya" required placeholder="مثال: سكيكدة" />
+        </div>
+        <div class="form-group">
+          <label for="registerEmail">البريد الإلكتروني</label>
+          <input type="email" id="registerEmail" required placeholder="name@example.com" />
+        </div>
+        <div class="form-group">
+          <label for="registerPassword">كلمة المرور (6 أحرف على الأقل)</label>
+          <input type="password" id="registerPassword" minlength="6" required placeholder="اختاري كلمة مرور للمنصة" />
+        </div>
+        <button type="submit" id="registerSubmit" class="btn btn-primary" style="width: 100%;">
+          <i class="fa-solid fa-user-plus"></i> إنشاء الحساب
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>
+
