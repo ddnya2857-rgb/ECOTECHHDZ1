@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>مساحة المستخدم | EcoTechDZ</title>
+  <link rel="stylesheet" href="CSS/style.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="index.html" class="brand">
+        <img src="images/Logo.jpg" alt="شعار EcoTechDZ" class="brand-logo" />
+        <div>
+          <span class="brand-title">EcoTechDZ</span>
+          <span class="brand-sub" id="headerRoleSub">فضاء المستخدم</span>
+        </div>
+      </a>
+
+      <div class="nav-actions">
+        <a href="index.html" class="btn btn-outline btn-sm">الرئيسية</a>
+        <button type="button" id="logoutBtn" class="btn btn-danger btn-sm">خروج</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="dash-main">
+    <div class="container">
+      <div class="dash-top">
+        <div>
+          <h1 id="welcomeTitle">مرحباً بك في EcoTechDZ</h1>
+          <p id="welcomeDesc" style="color: var(--text-muted); font-size: 0.92rem;">
+            إدارة العمليات وفق دورك في سلسلة الاقتصاد الدائري (ولاية سكيكدة)
+          </p>
+          <span class="role-pill" id="activeRoleBadge">نوع الحساب: فرد (Individual)</span>
+        </div>
+
+        <div style="min-width: 230px;">
+          <label for="roleSwitcher" style="display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 4px;">
+            معاينة واجهة فئة أخرى:
+          </label>
+          <select id="roleSwitcher">
+            <option value="individual">فرد (Individual)</option>
+            <option value="company">مؤسسة / ورشة صناعية</option>
+            <option value="recycler">مركز إعادة تدوير</option>
+            <option value="collector">جامع تقليدي</option>
+            <option value="transporter">صاحب شاحنة نقل</option>
+            <option value="municipality">بلدية (Municipality)</option>
+            <option value="admin">إدارة EcoTechDZ (Admin)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="dashAlert" class="alert"></div>
+
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span id="stat1Label">عروض وطلبات السوق</span>
+          <strong id="stat1Val">0</strong>
+        </div>
+        <div class="stat-card">
+          <span id="stat2Label">طلبات الجمع والنقل (GPS)</span>
+          <strong id="stat2Val">0</strong>
+        </div>
+        <div class="stat-card">
+          <span id="stat3Label">الكميات المسجلة / المتاحة</span>
+          <strong id="stat3Val">0 كغ</strong>
+        </div>
+        <div class="stat-card">
+          <span id="stat4Label">العمليات المكتملة / المحجوزة</span>
+          <strong id="stat4Val">0</strong>
+        </div>
+      </section>
+
+      <section class="dash-grid">
+        <div class="card">
+          <h3 id="actionCardTitle">إنشاء طلب / عرض جديد</h3>
+          <p id="actionCardHint" style="margin-bottom: 14px;">
+            سجّل بيانات العملية ليتم ربطها بالأطراف المعنية في سكيكدة
+          </p>
+
+          <form id="mainActionForm">
+            <div class="form-group">
+              <label for="opKind">نوع العملية</label>
+              <select id="opKind">
+                <option value="sell_offer">عرض بيع مادة قابلة للتدوير</option>
+                <option value="buy_request">طلب شراء مادة قابلة للتدوير</option>
+                <option value="industrial_disposal">طلب تصريف نفايات صناعية</option>
+                <option value="collection_gps">طلب جمع ونقل (GPS)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="wasteCategory">نوع المادة / النفايات</label>
+              <select id="wasteCategory">
+                <option value="بلاستيك">بلاستيك</option>
+                <option value="حديد">حديد</option>
+                <option value="نحاس">نحاس</option>
+                <option value="ألمنيوم">ألمنيوم</option>
+                <option value="ورق وكرتون">ورق وكرتون</option>
+                <option value="زجاج">زجاج</option>
+                <option value="نفايات عضوية / نباتية">نفايات عضوية / نباتية</option>
+                <option value="نفايات حيوانية">نفايات حيوانية</option>
+                <option value="زيوت مستعملة">زيوت مستعملة</option>
+                <option value="منسوجات">منسوجات</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="wasteImageInput">صورة النفايات (للتعرف الأولي)</label>
+              <input type="file" id="wasteImageInput" class="input" accept="image/*" />
+              <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px;">
+                <button type="button" id="detectWasteBtn" class="btn btn-outline btn-sm">
+                  تحديد النوع بالذكاء الاصطناعي
+                </button>
+                <span id="aiDetectionStatus" style="font-size: 0.82rem; color: var(--text-muted); align-self: center;"></span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="subCategoryInput">الصنف الفرعي / الملاحظات الفنية</label>
+              <input type="text" id="subCategoryInput" class="input" placeholder="مثال: PET شفاف، حديد خردة، كرتون مضغوط..." />
+            </div>
+
+            <div class="form-group">
+              <label for="quantityKg">الكمية / الوزن (كغ)</label>
+              <input type="number" id="quantityKg" class="input" min="1" step="any" required placeholder="مثال: 250" />
+            </div>
+
+            <div class="form-group">
+              <label for="priceOrBudget">السعر المقترح / الميزانية (د.ج - اختياري)</label>
+              <input type="number" id="priceOrBudget" class="input" min="0" step="any" placeholder="مثال: 15000" />
+            </div>
+
+            <div class="form-group">
+              <label for="gpsLocation">الموقع الجغرافي / GPS أو البلدية</label>
+              <input type="text" id="gpsLocation" class="input" required placeholder="مثال: سكيكدة - بن عزوز (36.87, 7.12)" />
+            </div>
+
+            <div class="form-group">
+              <label for="notesField">المواصفات أو ملاحظات التنسيق</label>
+              <textarea id="notesField" rows="2" placeholder="الجودة، موعد التوفر، أو تفاصيل النقل..."></textarea>
+            </div>
+
+            <button type="submit" id="submitActionBtn" class="btn btn-primary" style="width: 100%;">
+              حفظ ونشر العملية
+            </button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="list-item-top" style="margin-bottom: 8px;">
+            <h3 id="listSectionTitle">سجل العمليات والعروض النشطة</h3>
+            <button type="button" id="exportCsvBtn" class="btn btn-outline btn-sm">تصدير CSV</button>
+          </div>
+
+          <div class="toolbar">
+            <input type="text" id="searchInput" class="input" placeholder="ابحث بنوع المادة أو الموقع أو الحالة..." style="flex: 1; min-width: 180px;" />
+            <select id="filterType" style="width: auto;">
+              <option value="ALL">كل العمليات</option>
+              <option value="sell_offer">عروض بيع</option>
+              <option value="buy_request">طلبات شراء</option>
+              <option value="industrial_disposal">تصريف صناعي</option>
+              <option value="collection_gps">جمع ونقل GPS</option>
+            </select>
+          </div>
+
+          <div id="operationsList" class="item-list">
+            <p style="color: var(--text-muted);">جاري التحقق من حالة الدخول وتحميل العمليات...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- قسم إدارة الحسابات (يظهر تلقائياً فقط لدور Admin) -->
+      <section id="adminUsersSection" class="card" style="display: none; margin-top: 20px;">
+        <div class="list-item-top" style="margin-bottom: 8px;">
+          <h3>إدارة الحسابات المسجّلة (لوحة الإدارة)</h3>
+          <span class="badge">صلاحية Admin</span>
+        </div>
+        <div id="adminUsersList" class="item-list">
+          <p style="color: var(--text-muted);">جاري تحميل الحسابات...</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="JS/dashboard.js"></script>
+</body>
+</html>
+

@@ -3,137 +3,165 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoTechDZ | المنصة الذكية للاقتصاد الدائري وإدارة النفايات</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="css/style.css" />
+  <title>EcoTechDZ | منصة الاقتصاد الدائري وإدارة تثمين النفايات</title>
+  <link rel="stylesheet" href="CSS/style.css" />
 </head>
 <body>
   <header class="navbar">
-    <div class="container nav-content">
+    <div class="container nav-inner">
       <a href="index.html" class="brand">
-        <img src="images/Logo.jpg" alt="شعار EcoTechDZ" class="brand-logo-img" />
-        <span>EcoTech<span class="highlight">DZ</span></span>
+        <img src="images/Logo.jpg" alt="شعار EcoTechDZ" class="brand-logo" />
+        <div>
+          <span class="brand-title">EcoTechDZ</span>
+          <span class="brand-sub">الاقتصاد الدائري • سكيكدة – الجزائر</span>
+        </div>
       </a>
 
       <nav class="nav-links">
-        <a href="#features">المنظومة التقنية</a>
-        <a href="#roles">الفاعلون</a>
-        <a href="dashboard.html">لوحة التحكم</a>
+        <a href="#roles">الفئات المستهدفة</a>
+        <a href="#features">آلية العمل</a>
+        <a href="#waste-types">أنواع المواد</a>
       </nav>
 
-      <div style="display: flex; gap: 10px;">
-        <a href="auth.html" class="btn btn-primary">
-          <i class="fa-solid fa-right-to-bracket"></i> دخول / تسجيل
-        </a>
+      <div class="nav-actions">
+        <a href="auth.html?mode=login" class="btn btn-outline btn-sm">تسجيل الدخول</a>
+        <a href="auth.html?mode=register" class="btn btn-primary btn-sm">إنشاء حساب</a>
       </div>
     </div>
   </header>
 
-  <section class="hero">
-    <div class="container hero-grid">
-      <div>
-        <div class="hero-brand-card">
-          <img src="images/Logo.jpg" alt="EcoTechDZ Logo" />
-          <div>
-            <div style="font-weight: 800; font-size: 1rem; color: #fff;">EcoTechDZ</div>
-            <div style="font-size: 0.8rem; color: #6ee7b7;">منصة جزائرية للاقتصاد الدائري والتثمين الذكي</div>
+  <main>
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="hero-badge">● نسخة تجريبية (MVP) — الانطلاق من ولاية سكيكدة</div>
+          <h1>من النفايات والمخلفات إلى <span>موارد اقتصادية</span> مستدامة</h1>
+          <p>
+            EcoTechDZ وسيط رقمي وتجاري ولوجستي يربط الأفراد والمؤسسات والورشات الصناعية
+            والجامعين التقليديين ومراكز إعادة التدوير وأصحاب شاحنات النقل والبلديات؛
+            دون امتلاك مخازن أو تولّي النقل لحسابنا، مع الاعتماد على تحديد المواقع GPS
+            وتنظيم البيع والشراء وتجميع الكميات.
+          </p>
+          <div class="hero-cta">
+            <a href="auth.html?mode=register" class="btn btn-primary">ابدأ الآن — إنشاء حساب</a>
+            <a href="auth.html?mode=login" class="btn btn-outline">دخول إلى لوحة التحكم</a>
           </div>
         </div>
 
-        <h1>تحويل النفايات إلى موارد اقتصادية ذكية في الجزائر</h1>
-        <p>
-          منصة رقمية متكاملة تربط الأفراد، المؤسسات، البلديات، ومراكز التدوير عبر سوق تفاعلي للمواد القابلة للتثمين، تتبع جغرافي لعمليات الجمع، وعقود إلكترونية موثقة.
-        </p>
-        <div class="hero-actions">
-          <a href="auth.html" class="btn btn-primary">
-            <i class="fa-solid fa-rocket"></i> ابدأ الآن مجاناً
-          </a>
-          <a href="dashboard.html" class="btn btn-outline">
-            <i class="fa-solid fa-chart-line"></i> استكشف لوحة التحكم
-          </a>
+        <aside class="hero-card">
+          <h3>نموذج تشغيل EcoTechDZ</h3>
+          <div class="mini-stat-list">
+            <div class="mini-stat">
+              <span>النطاق الجغرافي الأولي</span>
+              <strong>ولاية سكيكدة</strong>
+            </div>
+            <div class="mini-stat">
+              <span>الدور التشغيلي</span>
+              <strong>وسيط رقمي وتنسيقي</strong>
+            </div>
+            <div class="mini-stat">
+              <span>سوق المواد والتثمين</span>
+              <strong>عروض ثابتة ومفاوضة</strong>
+            </div>
+            <div class="mini-stat">
+              <span>تجميع الكميات واللوجستيك</span>
+              <strong>GPS + شاحنات وجمع</strong>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="roles" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>فئات الحسابات في المنظومة</h2>
+          <p>لكل فئة واجهة وصلاحيات تتلاءم مع دورها في سلسلة الاقتصاد الدائري</p>
+        </div>
+
+        <div class="grid-3">
+          <div class="card">
+            <h3>الأفراد (Individuals)</h3>
+            <p>عرض مواد للبيع أو طلب شراء، وإرسال طلبات جمع محلية مع متابعة حالة الطلبات.</p>
+            <span class="tag">حساب فردي</span>
+          </div>
+          <div class="card">
+            <h3>المؤسسات والورشات الصناعية</h3>
+            <p>إنشاء طلبات تصريف النفايات الصناعية، وطلب مواد قابلة لإعادة التدوير لخطوط الإنتاج.</p>
+            <span class="tag">حساب مؤسسي</span>
+          </div>
+          <div class="card">
+            <h3>مراكز إعادة التدوير</h3>
+            <p>استقبال المواد وفرزها وتثمينها، وإدارة المخزون الرقمي (متاح / محجوز / مباع).</p>
+            <span class="tag">مركز تثمين</span>
+          </div>
+          <div class="card">
+            <h3>الجامعون التقليديون</h3>
+            <p>استقبال وقبول طلبات الجمع، تسجيل الكميات المجمّعة، والربط بمراكز التدوير والناقلين.</p>
+            <span class="tag">جمع وميدان</span>
+          </div>
+          <div class="card">
+            <h3>أصحاب شاحنات النقل</h3>
+            <p>تسجيل الشاحنة والحمولة ومناطق التغطية، واستقبال مهام النقل وتأكيد التسليم GPS.</p>
+            <span class="tag">نقل ولوجستيك</span>
+          </div>
+          <div class="card">
+            <h3>البلديات والإدارة</h3>
+            <p>مؤشرات بيئية وكميات مجمّعة ومجهولة الهوية للبلديات، ومتابعة وإدارة العمليات والحسابات للمنصة.</p>
+            <span class="tag">إشراف وإحصاء</span>
+          </div>
         </div>
       </div>
+    </section>
 
-      <div class="hero-glass">
-        <div class="hero-metrics">
-          <div class="metric-box">
-            <h3>4+</h3>
-            <span>فئات متفاعلة في المنصة</span>
+    <section id="features" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>الوظائف الأساسية للنسخة التجريبية</h2>
+          <p>تصميم عملي يربط العرض بالطلب والجمع والنقل ضمن دورة واضحة</p>
+        </div>
+        <div class="grid-4">
+          <div class="card">
+            <h3>سوق البيع والشراء</h3>
+            <p>نشر عروض بيع أو طلبات شراء مع تحديد السعر أو استقبال العروض والتفاوض.</p>
           </div>
-          <div class="metric-box">
-            <h3>100%</h3>
-            <span>توثيق رقمي للعقود</span>
+          <div class="card">
+            <h3>تجميع الكميات</h3>
+            <p>تلبية طلبات الكميات الكبيرة عبر عدة موردين وتنسيق نقلها مباشرة للمشتري.</p>
           </div>
-          <div class="metric-box">
-            <h3>GPS</h3>
-            <span>تحديد دقيق لنقاط الجمع</span>
+          <div class="card">
+            <h3>التتبع والجمع GPS</h3>
+            <p>تحديد موقع النفايات والجمع والنقل مع صلاحيات تحمي خصوصية الأفراد.</p>
           </div>
-          <div class="metric-box">
-            <h3>AI</h3>
-            <span>فرز وتصنيف ذكي للمواد</span>
+          <div class="card">
+            <h3>المخزون والتوثيق</h3>
+            <p>حجز الكميات المتفق عليها تلقائياً وتسجيل مراحل المعاملات والدفع.</p>
           </div>
         </div>
-        <p style="font-size: 0.9rem; color: #e2e8f0; margin: 0;">
-          <i class="fa-solid fa-shield-halved" style="color: #34d399;"></i>
-          مرتبطة مباشرة بقاعدة بيانات سحابية آمنة لتتبع العروض والطلبات لحظياً.
-        </p>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="features" class="section">
+    <section id="waste-types" class="section">
+      <div class="container">
+        <div class="section-head">
+          <h2>تصنيفات المواد والنفايات المدعومة</h2>
+          <p>قائمة قابلة للتوسع تغطي المواد العضوية والمعدنية والصناعية</p>
+        </div>
+        <div class="card">
+          <p>
+            النفايات الحيوانية • النفايات النباتية • البلاستيك • الحديد • النحاس • الألمنيوم •
+            الزجاج • الورق والكرتون • المنسوجات • الزيوت المستعملة • ومواد أخرى قابلة للتثمين.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
     <div class="container">
-      <div class="section-header">
-        <h2>البنية التقنية لمنصة EcoTechDZ</h2>
-        <p>أدوات علمية وعملية لإدارة دورة حياة النفايات من المصدر إلى إعادة التصنيع</p>
-      </div>
-
-      <div class="grid-3">
-        <div class="feature-card">
-          <div class="icon-box"><i class="fa-solid fa-store"></i></div>
-          <h3>سوق المواد القابلة للتدوير</h3>
-          <p>عرض البلاستيك، الورق، المعادن، والمخلفات العضوية بالكمية والسعر ومطابقتها مع مراكز التدوير.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-box"><i class="fa-solid fa-location-dot"></i></div>
-          <h3>طلبات الجمع وتحديد المواقع</h3>
-          <p>إرسال طلبات جمع فورية مع إحداثيات جغرافية دقيقة (GPS) لتسهيل عمل الشاحنات والبلديات.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-box"><i class="fa-solid fa-file-signature"></i></div>
-          <h3>العقود الإلكترونية والتقارير</h3>
-          <p>توليد اتفاقيات رقمية موثقة بين البائع والشاري مع لوحات قياس للأثر البيئي والاقتصادي.</p>
-        </div>
-      </div>
+      EcoTechDZ — منصة رقمية لإدارة سوق النفايات وتنسيق جمعها ونقلها وتثمينها (سكيكدة – الجزائر)
     </div>
-  </section>
-
-  <section id="roles" class="section" style="background: #fff; border-top: 1px solid var(--border);">
-    <div class="container">
-      <div class="section-header">
-        <h2>الفاعلون داخل المنظومة</h2>
-        <p>صلاحيات مخصصة لكل جهة لضمان تكامل وسلاسة العمليات</p>
-      </div>
-
-      <div class="grid-3">
-        <div class="feature-card">
-          <div class="icon-box"><i class="fa-solid fa-users"></i></div>
-          <h3>الأفراد والمؤسسات</h3>
-          <p>الفرز من المصدر، طرح المواد القابلة للتثمين للبيع، وتتبع طلبات الجمع الخاصة بهم.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-box"><i class="fa-solid fa-building-columns"></i></div>
-          <h3>البلديات والهيئات</h3>
-          <p>مراقبة مؤشرات النظافة والفرز المحلي وتنظيم نقاط الجمع على مستوى الولاية.</p>
-        </div>
-        <div class="feature-card">
-          <div class="icon-box"><i class="fa-solid fa-industry"></i></div>
-          <h3>مراكز التدوير والشركاء</h3>
-          <p>تأمين إمدادات منتظمة من المواد الأولية المسترجعة وإبرام عقود توريد رقمية.</p>
-        </div>
-      </div>
-    </div>
-  </section>
+  </footer>
 </body>
 </html>
 

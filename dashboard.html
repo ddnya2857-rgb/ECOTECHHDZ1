@@ -3,194 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EcoTechDZ | لوحة العمليات والتحكم</title>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
-  <link rel="stylesheet" href="css/style.css" />
-  <link rel="stylesheet" href="css/dashboard.css" />
+  <title>لوحة التحكم | EcoTechDZ</title>
+  <link rel="stylesheet" href="CSS/style.css" />
 </head>
 <body>
-  <header class="navbar">
-    <div class="container nav-content">
-      <a href="index.html" class="brand">
-        <img src="images/Logo.jpg" alt="شعار EcoTechDZ" class="brand-logo-img" />
-        <span>EcoTech<span class="highlight">DZ</span></span>
-      </a>
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <span id="userEmail" style="color: var(--slate-600); font-size: 0.88rem; font-weight: 600;"></span>
-        <button type="button" id="logoutBtn" class="btn btn-outline">
-          <i class="fa-solid fa-arrow-right-from-bracket"></i> خروج
-        </button>
-      </div>
+  <main class="auth-wrapper">
+    <div class="auth-box" style="text-align: center;">
+      <img src="images/Logo.jpg" alt="EcoTechDZ" class="brand-logo" />
+      <h2>جاري توجيهك إلى صفحتك الخاصة...</h2>
+      <p style="color: var(--text-muted); margin-top: 8px;">
+        يتم التحقق من نوع حسابك وصلاحياتك في EcoTechDZ
+      </p>
     </div>
-  </header>
+  </main>
 
-  <div class="dashboard-layout">
-    <aside class="sidebar">
-      <div class="user-card">
-        <h4 id="userName">جاري التحميل...</h4>
-        <p id="userWilaya">...</p>
-        <span id="userRole" class="role-pill"><i class="fa-solid fa-user-check"></i> مستخدم</span>
-      </div>
+  <script type="module">
+    import { auth, db } from "./JS/firebase-config.js";
+    import { onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+    import { doc, getDoc } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-      <nav class="side-menu">
-        <button type="button" class="menu-btn active" data-tab="overview">
-          <i class="fa-solid fa-gauge-high"></i> نظرة عامة
-        </button>
-        <button type="button" class="menu-btn" data-tab="market">
-          <i class="fa-solid fa-store"></i> سوق المواد القابلة للتدوير
-        </button>
-        <button type="button" class="menu-btn" data-tab="requests">
-          <i class="fa-solid fa-location-crosshairs"></i> طلبات الجمع (GPS)
-        </button>
-        <button type="button" class="menu-btn" data-tab="contracts">
-          <i class="fa-solid fa-file-contract"></i> العقود الإلكترونية
-        </button>
-      </nav>
-    </aside>
-
-    <main class="dashboard-main">
-      <div class="top-bar">
-        <h1 id="pageTitle">نظرة عامة على العمليات</h1>
-        <button type="button" id="quickAddOfferBtn" class="btn btn-primary">
-          <i class="fa-solid fa-plus"></i> إضافة عرض للسوق
-        </button>
-      </div>
-
-      <div id="dashAlert" class="alert"></div>
-
-      <div class="stats-row">
-        <div class="stat-box">
-          <div>
-            <div class="lbl">عروض السوق المسجلة</div>
-            <div class="num" id="offersCount">0</div>
-          </div>
-          <div class="stat-icon"><i class="fa-solid fa-boxes-stacked"></i></div>
-        </div>
-        <div class="stat-box">
-          <div>
-            <div class="lbl">طلبات الجمع (GPS)</div>
-            <div class="num" id="requestsCount">0</div>
-          </div>
-          <div class="stat-icon"><i class="fa-solid fa-truck-fast"></i></div>
-        </div>
-        <div class="stat-box">
-          <div>
-            <div class="lbl">الوزن الإجمالي المعروض (كغ)</div>
-            <div class="num" id="totalWeight">0</div>
-          </div>
-          <div class="stat-icon"><i class="fa-solid fa-scale-balanced"></i></div>
-        </div>
-      </div>
-
-      <section id="tab-overview" class="tab-section">
-        <div class="card-panel">
-          <div class="panel-head">
-            <h2>أحدث العروض والطلبات في قاعدة البيانات</h2>
-          </div>
-          <div id="recentFeed" class="items-grid">
-            <p style="color: var(--slate-600);">جاري تحميل البيانات من Firestore...</p>
-          </div>
-        </div>
-      </section>
-
-      <section id="tab-market" class="tab-section" style="display: none;">
-        <div class="card-panel">
-          <div class="panel-head">
-            <h2>إضافة عرض مادة قابلة للتدوير</h2>
-          </div>
-          <form id="offerForm">
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="materialType">نوع المادة</label>
-                <select id="materialType" required>
-                  <option value="بلاستيك PET / HDPE">بلاستيك PET / HDPE</option>
-                  <option value="ورق وكرتون">ورق وكرتون</option>
-                  <option value="معادن وألمنيوم">معادن وألمنيوم</option>
-                  <option value="مخلفات عضوية / تثمين">مخلفات عضوية / تثمين</option>
-                  <option value="زجاج وإلكترونيات">زجاج وإلكترونيات</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label for="materialWeight">الكمية (بالكيلوغرام)</label>
-                <input type="number" id="materialWeight" min="1" step="0.1" required placeholder="مثال: 120" />
-              </div>
-            </div>
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="materialPrice">السعر المقترح (دج / كغ أو إجمالي)</label>
-                <input type="text" id="materialPrice" required placeholder="مثال: 35 دج/كغ أو قابل للتفاوض" />
-              </div>
-              <div class="form-group">
-                <label for="materialNotes">وصف أو ملاحظات</label>
-                <input type="text" id="materialNotes" placeholder="مثال: مفروز ومغسول جاهز للنقل" />
-              </div>
-            </div>
-            <button type="submit" id="saveOfferBtn" class="btn btn-primary">
-              <i class="fa-solid fa-cloud-arrow-up"></i> نشر العرض في Firestore
-            </button>
-          </form>
-        </div>
-
-        <div class="card-panel">
-          <div class="panel-head">
-            <h2>العروض المتاحة في السوق</h2>
-          </div>
-          <div id="marketList" class="items-grid"></div>
-        </div>
-      </section>
-
-      <section id="tab-requests" class="tab-section" style="display: none;">
-        <div class="card-panel">
-          <div class="panel-head">
-            <h2>إنشاء طلب جمع مع تحديد الموقع (GPS)</h2>
-            <button type="button" id="detectGpsBtn" class="btn btn-dark">
-              <i class="fa-solid fa-location-dot"></i> تحديد موقعي الحالي (GPS)
-            </button>
-          </div>
-
-          <div id="gpsStatus" class="gps-box">
-            لم يتم تحديد الإحداثيات بعد — اضغطي على "تحديد موقعي الحالي (GPS)" أو أدخلي العنوان يدوياً.
-          </div>
-
-          <form id="requestForm">
-            <div class="form-grid-2">
-              <div class="form-group">
-                <label for="reqWasteType">نوع النفايات المطلوب جمعها</label>
-                <input type="text" id="reqWasteType" required placeholder="مثال: كرتون وبلاستيك تجاري" />
-              </div>
-              <div class="form-group">
-                <label for="reqAddress">العنوان / نقطة الجمع</label>
-                <input type="text" id="reqAddress" required placeholder="مثال: بن عزوز، ولاية سكيكدة" />
-              </div>
-            </div>
-            <button type="submit" id="saveRequestBtn" class="btn btn-primary">
-              <i class="fa-solid fa-paper-plane"></i> إرسال طلب الجمع
-            </button>
-          </form>
-        </div>
-
-        <div class="card-panel">
-          <div class="panel-head">
-            <h2>طلبات الجمع المسجلة</h2>
-          </div>
-          <div id="requestsList" class="items-grid"></div>
-        </div>
-      </section>
-
-      <section id="tab-contracts" class="tab-section" style="display: none;">
-        <div class="card-panel">
-          <div class="panel-head">
-            <h2>العقود والاتفاقيات الإلكترونية</h2>
-          </div>
-          <p style="color: var(--slate-600);">
-            يتم توليد سجل اتفاقية تلقائياً عند اعتماد عرض من السوق أو جدولة عملية جمع مع مركز تدوير أو بلدية.
-          </p>
-        </div>
-      </section>
-    </main>
-  </div>
-
-  <script type="module" src="js/dashboard.js"></script>
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "auth.html?mode=login";
+        return;
+      }
+      let role = "individual";
+      try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (snap.exists() && snap.data().role) {
+          role = snap.data().role;
+        }
+      } catch (_) {}
+      window.location.href = `user-view.html?role=${encodeURIComponent(role)}`;
+    });
+  </script>
 </body>
 </html>
 

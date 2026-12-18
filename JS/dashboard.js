@@ -1,320 +1,384 @@
 import { auth, db } from "./firebase-config.js";
+import { suggestWasteCategoryFromFile } from "./waste-ai.js";
 import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
 import {
-  doc,
-  getDoc,
   collection,
   addDoc,
+  onSnapshot,
+  updateDoc,
   deleteDoc,
+  doc,
+  getDoc,
   query,
   orderBy,
-  onSnapshot,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
-const userNameEl = document.getElementById("userName");
-const userWilayaEl = document.getElementById("userWilaya");
-const userRoleEl = document.getElementById("userRole");
-const userEmailEl = document.getElementById("userEmail");
-const logoutBtn = document.getElementById("logoutBtn");
-const dashAlert = document.getElementById("dashAlert");
-const pageTitle = document.getElementById("pageTitle");
+const ROLE_META = {
+  individual: {
+    label: "فرد (Individual)",
+    desc: "نشر عروض بيع أو طلبات شراء، وإرسال طلبات جمع محلية (GPS) ومتابعتها.",
+    cardTitle: "إضافة عرض بيع / طلب شراء / طلب جمع",
+    defaultOp: "sell_offer",
+    listTitle: "سجل العروض وطلبات الجمع"
+  },
+  company: {
+    label: "مؤسسة / ورشة صناعية",
+    desc: "إنشاء طلبات تصريف النفايات الصناعية أو طلب مواد قابلة لإعادة التدوير للإنتاج.",
+    cardTitle: "طلب تصريف نفايات صناعية أو تزويد مواد",
+    defaultOp: "industrial_disposal",
+    listTitle: "طلبات التصريف والتزويد الصناعي"
+  },
+  recycler: {
+    label: "مركز إعادة تدوير",
+    desc: "إدارة المخزون الرقمي (متاح / محجوز / مباع) واستقبال وتثمين المواد الواردة.",
+    cardTitle: "إضافة دفعة للمخزون الرقمي أو طلب تزويد",
+    defaultOp: "sell_offer",
+    listTitle: "المخزون الرقمي وطلبات الاستقبال"
+  },
+  collector: {
+    label: "جامع تقليدي",
+    desc: "استقبال وقبول طلبات الجمع، تسجيل الكميات المجموعة، والتنسيق مع مراكز التدوير والنقل.",
+    cardTitle: "تسجيل كمية مجمّعة أو إنشاء عرض / طلب جمع",
+    defaultOp: "collection_gps",
+    listTitle: "طلبات الجمع والكميات المتاحة"
+  },
+  transporter: {
+    label: "صاحب شاحنة نقل",
+    desc: "متابعة مهام الجمع والنقل المرتبطة بـ GPS وتأكيد الاستلام والتسليم.",
+    cardTitle: "تسجيل مهمة / توفر نقل (GPS)",
+    defaultOp: "collection_gps",
+    listTitle: "مهام وطلبات النقل الجغرافية"
+  },
+  municipality: {
+    label: "بلدية (Municipality)",
+    desc: "مؤشرات مجمّعة للكميات والعمليات البيئية ضمن النطاق الجغرافي دون كشف بيانات الأفراد الشخصية.",
+    cardTitle: "تسجيل مؤشر أو نقطة تجميع بلدية",
+    defaultOp: "collection_gps",
+    listTitle: "المؤشرات والعمليات المجمّعة"
+  },
+  admin: {
+    label: "إدارة EcoTechDZ (Admin)",
+    desc: "متابعة كافة العمليات والصفقات والكميات وإدارة واعتماد الحسابات.",
+    cardTitle: "إضافة أو متابعة عملية في المنظومة",
+    defaultOp: "sell_offer",
+    listTitle: "جميع العمليات المسجلة في المنصة"
+  }
+};
 
-const menuBtns = document.querySelectorAll(".menu-btn");
-const tabSections = document.querySelectorAll(".tab-section");
-const quickAddOfferBtn = document.getElementById("quickAddOfferBtn");
-
-const offerForm = document.getElementById("offerForm");
-const marketList = document.getElementById("marketList");
-const offersCountEl = document.getElementById("offersCount");
-const totalWeightEl = document.getElementById("totalWeight");
-
-const requestForm = document.getElementById("requestForm");
-const requestsList = document.getElementById("requestsList");
-const requestsCountEl = document.getElementById("requestsCount");
-const detectGpsBtn = document.getElementById("detectGpsBtn");
-const gpsStatus = document.getElementById("gpsStatus");
-const recentFeed = document.getElementById("recentFeed");
+const OP_LABELS = {
+  sell_offer: "عرض بيع",
+  buy_request: "طلب شراء",
+  industrial_disposal: "تصريف صناعي",
+  collection_gps: "جمع ونقل GPS"
+};
 
 let currentUser = null;
-let currentUserProfile = { name: "مستخدم", wilaya: "الجزائر", role: "individual" };
-let currentCoords = null;
-let latestOffers = [];
-let latestRequests = [];
+let currentRole = "individual";
+let allOperations = [];
+let unsubscribeOps = null;
+let unsubscribeUsers = null;
 
-const roleLabels = {
-  individual: "فرد",
-  organization: "مؤسسة",
-  municipality: "بلدية",
-  recycling_center: "مركز تدوير"
-};
-
-const tabTitles = {
-  overview: "نظرة عامة على العمليات",
-  market: "سوق المواد القابلة للتدوير",
-  requests: "طلبات الجمع وتحديد المواقع (GPS)",
-  contracts: "العقود الإلكترونية"
-};
+const params = new URLSearchParams(window.location.search);
+const roleSwitcher = document.getElementById("roleSwitcher");
+const dashAlert = document.getElementById("dashAlert");
+const operationsList = document.getElementById("operationsList");
+const adminUsersSection = document.getElementById("adminUsersSection");
+const adminUsersList = document.getElementById("adminUsersList");
+const detectWasteBtn = document.getElementById("detectWasteBtn");
+const wasteImageInput = document.getElementById("wasteImageInput");
+const aiDetectionStatus = document.getElementById("aiDetectionStatus");
+const subCategoryInput = document.getElementById("subCategoryInput");
 
 function showAlert(msg, type = "error") {
   dashAlert.textContent = msg;
-  dashAlert.className = `alert ${type}`;
-  setTimeout(() => {
-    dashAlert.className = "alert";
-    dashAlert.textContent = "";
-  }, 4500);
+  dashAlert.className = `alert show ${type === "success" ? "alert-success" : "alert-error"}`;
 }
 
-function switchTab(tabName) {
-  menuBtns.forEach((btn) => {
-    btn.classList.toggle("active", btn.dataset.tab === tabName);
-  });
-  tabSections.forEach((sec) => {
-    sec.style.display = sec.id === `tab-${tabName}` ? "block" : "none";
-  });
-  pageTitle.textContent = tabTitles[tabName] || "لوحة التحكم";
-}
+function applyRoleUI(role) {
+  currentRole = ROLE_META[role] ? role : "individual";
+  const meta = ROLE_META[currentRole];
 
-menuBtns.forEach((btn) => {
-  btn.addEventListener("click", () => switchTab(btn.dataset.tab));
-});
+  roleSwitcher.value = currentRole;
+  document.getElementById("headerRoleSub").textContent = `فضاء ${meta.label}`;
+  document.getElementById("welcomeDesc").textContent = meta.desc;
+  document.getElementById("activeRoleBadge").textContent = `نوع الحساب: ${meta.label}`;
+  document.getElementById("actionCardTitle").textContent = meta.cardTitle;
+  document.getElementById("listSectionTitle").textContent = meta.listTitle;
+  document.getElementById("opKind").value = meta.defaultOp;
 
-quickAddOfferBtn.addEventListener("click", () => switchTab("market"));
-
-logoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
-  window.location.href = "auth.html";
-});
-
-detectGpsBtn.addEventListener("click", () => {
-  if (!navigator.geolocation) {
-    gpsStatus.textContent = "المتصفح لا يدعم تحديد الموقع الجغرافي.";
-    return;
+  renderOperations();
+  if (currentUser) {
+    startListenersForUser(currentUser);
   }
-  gpsStatus.textContent = "جاري تحديد إحداثياتكِ الجغرافية...";
-  navigator.geolocation.getCurrentPosition(
-    (pos) => {
-      currentCoords = {
-        lat: pos.coords.latitude.toFixed(6),
-        lng: pos.coords.longitude.toFixed(6)
-      };
-      gpsStatus.innerHTML = `<i class="fa-solid fa-check-circle" style="color: var(--emerald);"></i> تم تحديد الموقع: <strong>Lat: ${currentCoords.lat}</strong> | <strong>Lng: ${currentCoords.lng}</strong>`;
-    },
-    () => {
-      gpsStatus.textContent = "تعذر الحصول على الموقع تلقائياً. يمكنكِ كتابة العنوان يدوياً في الحقل أدناه.";
+}
+
+if (detectWasteBtn) {
+  detectWasteBtn.addEventListener("click", () => {
+    const file = wasteImageInput?.files?.[0];
+    const currentNotes = document.getElementById("notesField").value;
+    const suggestion = suggestWasteCategoryFromFile(file, currentNotes);
+
+    const categorySelect = document.getElementById("wasteCategory");
+    const hasOption = Array.from(categorySelect.options).some((o) => o.value === suggestion.category);
+    if (hasOption) categorySelect.value = suggestion.category;
+
+    if (subCategoryInput) subCategoryInput.value = suggestion.subCategory;
+    if (aiDetectionStatus) {
+      aiDetectionStatus.textContent = `اقتراح: ${suggestion.category} (${suggestion.confidence})`;
     }
-  );
+  });
+}
+
+roleSwitcher.addEventListener("change", (e) => {
+  const nextRole = e.target.value;
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set("role", nextRole);
+  window.history.replaceState({}, "", nextUrl);
+  applyRoleUI(nextRole);
 });
 
-offerForm.addEventListener("submit", async (e) => {
+document.getElementById("logoutBtn").addEventListener("click", async () => {
+  await signOut(auth);
+  window.location.href = "index.html";
+});
+
+document.getElementById("mainActionForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  if (!currentUser) return;
-
-  const materialType = document.getElementById("materialType").value;
-  const weight = parseFloat(document.getElementById("materialWeight").value);
-  const price = document.getElementById("materialPrice").value.trim();
-  const notes = document.getElementById("materialNotes").value.trim();
-  const btn = document.getElementById("saveOfferBtn");
-
-  try {
-    btn.disabled = true;
-    btn.textContent = "جاري النشر...";
-
-    await addDoc(collection(db, "market_offers"), {
-      materialType,
-      weight,
-      price,
-      notes,
-      wilaya: currentUserProfile.wilaya,
-      ownerName: currentUserProfile.name,
-      ownerUid: currentUser.uid,
-      createdAt: serverTimestamp()
-    });
-
-    offerForm.reset();
-    showAlert("تم نشر العرض وحفظه في قاعدة بيانات Firestore بنجاح.", "success");
-  } catch (err) {
-    console.error(err);
-    showAlert("تعذر حفظ العرض، تأكدي من قواعد Firestore أو الاتصال.", "error");
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i> نشر العرض في Firestore`;
-  }
-});
-
-requestForm.addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!currentUser) return;
-
-  const wasteType = document.getElementById("reqWasteType").value.trim();
-  const address = document.getElementById("reqAddress").value.trim();
-  const btn = document.getElementById("saveRequestBtn");
-
-  try {
-    btn.disabled = true;
-    btn.textContent = "جاري الإرسال...";
-
-    await addDoc(collection(db, "collection_requests"), {
-      wasteType,
-      address,
-      coords: currentCoords,
-      status: "قيد المعالجة",
-      requesterName: currentUserProfile.name,
-      requesterUid: currentUser.uid,
-      createdAt: serverTimestamp()
-    });
-
-    requestForm.reset();
-    currentCoords = null;
-    gpsStatus.textContent = "تم إرسال الطلب — يمكنكِ تحديد موقع جديد لطلب آخر.";
-    showAlert("تم تسجيل طلب الجمع بنجاح في قاعدة البيانات.", "success");
-  } catch (err) {
-    console.error(err);
-    showAlert("تعذر إرسال طلب الجمع.", "error");
-  } finally {
-    btn.disabled = false;
-    btn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> إرسال طلب الجمع`;
-  }
-});
-
-marketList.addEventListener("click", async (e) => {
-  const delBtn = e.target.closest(".delete-offer-btn");
-  if (!delBtn) return;
-  const offerId = delBtn.dataset.id;
-  try {
-    await deleteDoc(doc(db, "market_offers", offerId));
-    showAlert("تم حذف العرض بنجاح.", "success");
-  } catch (err) {
-    console.error(err);
-    showAlert("تعذر حذف العرض.", "error");
-  }
-});
-
-function renderOverviewFeed() {
-  const combined = [
-    ...latestOffers.map((o) => ({
-      kind: "عرض سوق",
-      title: `${o.materialType} (${o.weight} كغ)`,
-      sub: `${o.price} — ${o.ownerName}`
-    })),
-    ...latestRequests.map((r) => ({
-      kind: "طلب جمع GPS",
-      title: r.wasteType,
-      sub: `${r.address} (${r.status})`
-    }))
-  ].slice(0, 6);
-
-  if (combined.length === 0) {
-    recentFeed.innerHTML = `<p style="color: var(--slate-600);">لا توجد عمليات مسجلة بعد. ابدئي بإضافة عرض في السوق أو طلب جمع.</p>`;
+  if (!currentUser) {
+    showAlert("يرجى تسجيل الدخول أولاً لحفظ العمليات في قاعدة البيانات.");
     return;
   }
 
-  recentFeed.innerHTML = combined
-    .map(
-      (item) => `
-      <div class="data-card">
-        <div class="data-card-top">
-          <span class="tag">${item.kind}</span>
+  const btn = document.getElementById("submitActionBtn");
+  btn.disabled = true;
+  btn.textContent = "جاري الحفظ...";
+
+  const opKind = document.getElementById("opKind").value;
+  const category = document.getElementById("wasteCategory").value;
+  const subCategory = subCategoryInput ? subCategoryInput.value.trim() : "";
+  const quantityKg = Number(document.getElementById("quantityKg").value) || 0;
+  const priceOrBudget = Number(document.getElementById("priceOrBudget").value) || 0;
+  const gpsLocation = document.getElementById("gpsLocation").value.trim();
+  const notes = document.getElementById("notesField").value.trim();
+
+  try {
+    await addDoc(collection(db, "operations"), {
+      opKind,
+      category,
+      subCategory,
+      quantityKg,
+      priceOrBudget,
+      gpsLocation,
+      notes,
+      status: "متاح",
+      createdByRole: currentRole,
+      ownerUid: currentUser.uid,
+      ownerEmail: currentUser.email,
+      createdAt: serverTimestamp()
+    });
+
+    e.target.reset();
+    if (aiDetectionStatus) aiDetectionStatus.textContent = "";
+    document.getElementById("opKind").value = ROLE_META[currentRole].defaultOp;
+    showAlert("تم حفظ العملية ونشرها بنجاح.", "success");
+  } catch (err) {
+    console.error("Save operation error:", err);
+    showAlert(`تعذّر حفظ العملية (${err.code || err.message}).`);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "حفظ ونشر العملية";
+  }
+});
+
+function renderStats(list) {
+  const marketCount = list.filter((i) => i.opKind === "sell_offer" || i.opKind === "buy_request").length;
+  const gpsCount = list.filter((i) => i.opKind === "collection_gps" || i.opKind === "industrial_disposal").length;
+  const totalKg = list.reduce((sum, i) => sum + (Number(i.quantityKg) || 0), 0);
+  const doneOrReserved = list.filter((i) => i.status === "محجوز" || i.status === "مكتمل").length;
+
+  document.getElementById("stat1Val").textContent = marketCount;
+  document.getElementById("stat2Val").textContent = gpsCount;
+  document.getElementById("stat3Val").textContent = `${totalKg.toLocaleString("ar-DZ")} كغ`;
+  document.getElementById("stat4Val").textContent = doneOrReserved;
+}
+
+function renderOperations() {
+  const searchVal = (document.getElementById("searchInput").value || "").trim().toLowerCase();
+  const filterVal = document.getElementById("filterType").value;
+
+  const filtered = allOperations.filter((item) => {
+    const matchesType = filterVal === "ALL" || item.opKind === filterVal;
+    const text = `${item.category || ""} ${item.subCategory || ""} ${item.gpsLocation || ""} ${item.status || ""} ${item.notes || ""}`.toLowerCase();
+    const matchesSearch = !searchVal || text.includes(searchVal);
+    return matchesType && matchesSearch;
+  });
+
+  renderStats(allOperations);
+
+  if (!filtered.length) {
+    operationsList.innerHTML = `<p style="color: var(--text-muted);">لا توجد عمليات مطابقة حالياً.</p>`;
+    return;
+  }
+
+  operationsList.innerHTML = filtered
+    .map((item) => {
+      const isOwner = currentUser && item.ownerUid === currentUser.uid;
+      const badgeClass = item.status === "محجوز" || item.status === "مكتمل" ? "badge badge-ok" : "badge";
+      const locationDisplay = currentRole === "municipality" && item.createdByRole === "individual"
+        ? "نطاق بلدي مجمع (الخصوصية محفوظة)"
+        : (item.gpsLocation || "غير محدد");
+
+      return `
+        <div class="list-item">
+          <div class="list-item-top">
+            <strong>${OP_LABELS[item.opKind] || item.opKind} — ${item.category}${item.subCategory ? ` (${item.subCategory})` : ""}</strong>
+            <span class="${badgeClass}">${item.status || "متاح"}</span>
+          </div>
+          <p style="font-size: 0.88rem; color: var(--text-muted);">
+            الكمية: <strong style="color: var(--text-main);">${item.quantityKg} كغ</strong>
+            ${item.priceOrBudget ? ` • السعر/الميزانية: <strong style="color: var(--gold);">${item.priceOrBudget} د.ج</strong>` : ""}
+            • الموقع: ${locationDisplay}
+          </p>
+          ${item.notes ? `<p style="font-size: 0.84rem; color: var(--text-muted); margin-top: 4px;">${item.notes}</p>` : ""}
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px;">
+            ${item.status === "متاح" ? `<button type="button" class="btn btn-success btn-sm" data-action="reserve" data-id="${item.id}">حجز / قبول</button>` : ""}
+            ${item.status === "محجوز" ? `<button type="button" class="btn btn-primary btn-sm" data-action="complete" data-id="${item.id}">تأكيد الإتمام</button>` : ""}
+            ${(isOwner || currentRole === "admin") ? `<button type="button" class="btn btn-danger btn-sm" data-action="delete" data-id="${item.id}">حذف</button>` : ""}
+          </div>
         </div>
-        <strong style="color: var(--slate-900);">${item.title}</strong>
-        <span style="font-size: 0.85rem; color: var(--slate-600);">${item.sub}</span>
-      </div>
-    `
-    )
+      `;
+    })
     .join("");
 }
 
-function listenToCollections() {
-  const offersQ = query(collection(db, "market_offers"), orderBy("createdAt", "desc"));
-  onSnapshot(offersQ, (snap) => {
-    latestOffers = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    offersCountEl.textContent = latestOffers.length;
-    const sumWeight = latestOffers.reduce((acc, item) => acc + (Number(item.weight) || 0), 0);
-    totalWeightEl.textContent = sumWeight.toFixed(1);
+operationsList.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-action]");
+  if (!btn) return;
+  const action = btn.dataset.action;
+  const id = btn.dataset.id;
 
-    marketList.innerHTML =
-      latestOffers.length === 0
-        ? `<p style="color: var(--slate-600);">لا توجد عروض حالياً.</p>`
-        : latestOffers
-            .map(
-              (o) => `
-          <div class="data-card">
-            <div class="data-card-top">
-              <span class="tag">${o.materialType}</span>
-              <strong>${o.weight} كغ</strong>
-            </div>
-            <div style="font-weight: 700; color: var(--emerald-dark);">${o.price}</div>
-            <p style="font-size: 0.85rem; color: var(--slate-600);">${o.notes || "بدون ملاحظات إضافية"}</p>
-            <small style="color: var(--slate-400);">بواسطة: ${o.ownerName} (${o.wilaya || ""})</small>
-            ${
-              currentUser && o.ownerUid === currentUser.uid
-                ? `<div style="margin-top: 6px;"><button type="button" class="btn-danger-sm delete-offer-btn" data-id="${o.id}"><i class="fa-solid fa-trash"></i> حذف العرض</button></div>`
-                : ""
-            }
-          </div>
-        `
-            )
-            .join("");
+  try {
+    if (action === "reserve") {
+      await updateDoc(doc(db, "operations", id), { status: "محجوز" });
+    } else if (action === "complete") {
+      await updateDoc(doc(db, "operations", id), { status: "مكتمل" });
+    } else if (action === "delete") {
+      await deleteDoc(doc(db, "operations", id));
+    }
+  } catch (err) {
+    console.error("Action update error:", err);
+    showAlert(`تعذّر تحديث حالة العملية (${err.code || err.message}).`);
+  }
+});
 
-    renderOverviewFeed();
-  });
+adminUsersList?.addEventListener("click", async (e) => {
+  const btn = e.target.closest("button[data-verify-uid]");
+  if (!btn) return;
+  try {
+    await updateDoc(doc(db, "users", btn.dataset.verifyUid), {
+      verified: btn.dataset.verified === "true"
+    });
+  } catch (err) {
+    console.error("Verify user error:", err);
+    showAlert(`تعذّر تحديث حالة اعتماد الحساب (${err.code || err.message}).`);
+  }
+});
 
-  const reqQ = query(collection(db, "collection_requests"), orderBy("createdAt", "desc"));
-  onSnapshot(reqQ, (snap) => {
-    latestRequests = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
-    requestsCountEl.textContent = latestRequests.length;
+document.getElementById("searchInput").addEventListener("input", renderOperations);
+document.getElementById("filterType").addEventListener("change", renderOperations);
 
-    requestsList.innerHTML =
-      latestRequests.length === 0
-        ? `<p style="color: var(--slate-600);">لا توجد طلبات جمع مسجلة.</p>`
-        : latestRequests
-            .map(
-              (r) => `
-          <div class="data-card">
-            <div class="data-card-top">
-              <span class="tag">${r.status || "جديد"}</span>
-              <small style="color: var(--slate-600);">${r.requesterName || ""}</small>
-            </div>
-            <strong style="color: var(--slate-900);">${r.wasteType}</strong>
-            <span style="font-size: 0.85rem; color: var(--slate-600);"><i class="fa-solid fa-location-dot"></i> ${r.address}</span>
-            ${
-              r.coords
-                ? `<small style="color: var(--emerald-dark);">GPS: ${r.coords.lat}, ${r.coords.lng}</small>`
-                : `<small style="color: var(--slate-400);">بدون إحداثيات GPS</small>`
-            }
-          </div>
-        `
-            )
-            .join("");
+document.getElementById("exportCsvBtn").addEventListener("click", () => {
+  const rows = [
+    ["النوع", "المادة", "الصنف_الفرعي", "الكمية_كغ", "السعر_دج", "الموقع", "الحالة"],
+    ...allOperations.map((i) => [
+      OP_LABELS[i.opKind] || i.opKind,
+      i.category || "",
+      i.subCategory || "",
+      i.quantityKg || 0,
+      i.priceOrBudget || 0,
+      i.gpsLocation || "",
+      i.status || ""
+    ])
+  ];
+  const csv = "\uFEFF" + rows.map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "ecotechdz-operations.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+});
 
-    renderOverviewFeed();
-  });
+function startListenersForUser() {
+  if (unsubscribeOps) unsubscribeOps();
+  if (unsubscribeUsers) unsubscribeUsers();
+
+  const qOps = query(collection(db, "operations"), orderBy("createdAt", "desc"));
+  unsubscribeOps = onSnapshot(
+    qOps,
+    (snap) => {
+      allOperations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+      renderOperations();
+    },
+    (err) => {
+      console.error("Snapshot error:", err);
+      operationsList.innerHTML = `<p style="color: var(--text-muted);">تعذّر قراءة العمليات (${err.code || err.message}).</p>`;
+    }
+  );
+
+  if (currentRole === "admin" && adminUsersSection && adminUsersList) {
+    adminUsersSection.style.display = "block";
+    unsubscribeUsers = onSnapshot(
+      collection(db, "users"),
+      (snap) => {
+        const users = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        adminUsersList.innerHTML = users.length
+          ? users.map((u) => `
+              <div class="list-item">
+                <div class="list-item-top">
+                  <strong>${u.fullName || "بدون اسم"}</strong>
+                  <span class="badge">${u.role || "individual"}</span>
+                </div>
+                <p style="font-size:0.85rem;color:var(--text-muted);">
+                  ${u.email || ""} • ${u.phone || ""} • ${u.location || ""} • الحالة: ${u.verified ? "معتمد" : "قيد المراجعة"}
+                </p>
+                <div style="margin-top:8px;">
+                  <button type="button" class="btn btn-success btn-sm" data-verify-uid="${u.id}" data-verified="${!u.verified}">
+                    ${u.verified ? "إلغاء الاعتماد" : "اعتماد الحساب"}
+                  </button>
+                </div>
+              </div>
+            `).join("")
+          : `<p style="color:var(--text-muted);">لا توجد حسابات مسجلة بعد.</p>`;
+      },
+      (err) => {
+        adminUsersList.innerHTML = `<p style="color:var(--text-muted);">تعذّر قراءة قائمة الحسابات (${err.code || err.message}). تأكد أن حسابك يحمل دور admin في Firestore.</p>`;
+      }
+    );
+  } else if (adminUsersSection) {
+    adminUsersSection.style.display = "none";
+  }
 }
 
 onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
   if (!user) {
-    window.location.href = "auth.html";
+    operationsList.innerHTML = `<p style="color: var(--text-muted);">سجّلي الدخول لعرض العمليات وحفظها في قاعدة البيانات.</p>`;
     return;
   }
-  currentUser = user;
-  userEmailEl.textContent = user.email || "";
 
+  let roleFromUrl = params.get("role");
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
-    if (snap.exists()) {
-      currentUserProfile = snap.data();
-    }
-  } catch (e) {
-    console.error(e);
-  }
+    const dbRole = snap.exists() && snap.data().role ? snap.data().role : "individual";
+    if (!roleFromUrl) roleFromUrl = dbRole;
+  } catch (_) {}
 
-  userNameEl.textContent = currentUserProfile.name || user.email;
-  userWilayaEl.textContent = currentUserProfile.wilaya || "الجزائر";
-  userRoleEl.innerHTML = `<i class="fa-solid fa-user-check"></i> ${roleLabels[currentUserProfile.role] || "مستخدم"}`;
-
-  listenToCollections();
+  applyRoleUI(roleFromUrl || "individual");
 });
 
